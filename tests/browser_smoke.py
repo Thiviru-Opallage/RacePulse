@@ -42,7 +42,7 @@ def layout_score(entries):
     return round(score, 4)
 
 
-def check(width, browser, url, output, slow):
+def check(width, browser, url, output, slow, load_only):
     height = 900 if width == 1440 else 844
     context = browser.new_context(
         viewport={"width": width, "height": height}, has_touch=width < 500, reduced_motion="reduce"
@@ -81,6 +81,12 @@ def check(width, browser, url, output, slow):
             json.dumps({"initial_cls": layout_score(load_shifts), "shifts": load_shifts}, indent=2),
             encoding="utf-8",
         )
+        if load_only:
+            return {
+                "width": width,
+                "initial_cls": layout_score(load_shifts),
+                "load_shifts": load_shifts,
+            }
         page.get_by_role("button", name="+30 s", exact=True).click()
         expect(page.locator(".rp-time strong")).to_have_text("00:30:30")
         page.get_by_role("button", name="Play", exact=True).click()
@@ -123,17 +129,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:8501")
     parser.add_argument("--slow", action="store_true")
+    parser.add_argument("--load-only", action="store_true")
     parser.add_argument("--out", type=Path, default=Path("artifacts/browser"))
     options = parser.parse_args()
     options.out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome")
         reports = [
-            check(width, browser, options.url, options.out, options.slow) for width in (1440, 390)
+            check(width, browser, options.url, options.out, options.slow, options.load_only)
+            for width in (1440, 390)
         ]
     report_path = options.out / "layout-shifts.json"
     report_path.write_text(json.dumps(reports, indent=2), encoding="utf-8")
-    print(f"Desktop and mobile replay smoke checks passed. Evidence: {report_path}")
+    print(f"Desktop and mobile browser checks passed. Evidence: {report_path}")
 
 
 if __name__ == "__main__":

@@ -17,7 +17,6 @@
   padding: 3.75rem clamp(1rem, 2.7vw, 2.75rem) 2.2rem;
 }
 .st-key-rp_context label p { color: var(--rp-muted); font-size: .79rem; }
-.st-key-rp_context [data-testid="stHorizontalBlock"] { align-items: end; }
 .st-key-rp_context [role="combobox"], .st-key-rp_context [data-testid="stPopoverButton"] { min-height: 44px; }
 [data-testid="stVerticalBlockBorderWrapper"],
 [data-testid="stVerticalBlock"][style*="border"] { border-color: var(--rp-border); }
@@ -115,22 +114,17 @@ div[data-testid="stVerticalBlockBorderWrapper"] > div { min-width: 0; }
   .rp-metric strong { font-size: 1.24rem; }
 }
 @media (max-width: 640px) {
-  [data-testid="stMainBlockContainer"] { padding: 3.75rem .85rem 1.8rem; }
+  [data-testid="stMainBlockContainer"] { padding: 6rem 1rem 1.8rem; }
   .rp-heading { display: grid; gap: .6rem; }
   .rp-heading h1 { font-size: 2rem; }
   .rp-heading p { font-size: .79rem; }
   .rp-source { justify-self: start; }
   [data-testid="stButtonGroup"] [role="radiogroup"] { flex-wrap: wrap; }
   [data-testid="stButtonGroup"] button { font-size: .74rem; padding-inline: .48rem; }
-  .st-key-rp_context [data-testid="stHorizontalBlock"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 5.15rem; gap: .45rem; }
-  .st-key-rp_context [data-testid="stColumn"] { width: auto !important; min-width: 0; }
   .st-key-rp_context [data-testid="stPopoverButton"] { padding-inline: .42rem; font-size: .75rem; }
   .rp-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rp-metric:nth-child(2) { border-right: 0; }
   .rp-metric:nth-child(-n+2) { border-bottom: 1px solid var(--rp-border); }
-  .st-key-rp_controls [data-testid="stHorizontalBlock"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
-  .st-key-rp_controls [data-testid="stColumn"] { width: auto !important; min-width: 0; }
-  .st-key-rp_controls [data-testid="stColumn"]:nth-child(3) { grid-column: 1 / -1; grid-row: 2; }
   .rp-table th, .rp-table td { padding-inline: .29rem; }
   .rp-sectors > div { padding: .45rem; }
   .rp-sectors strong { font-size: .91rem; }

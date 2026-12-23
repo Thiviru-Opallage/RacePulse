@@ -342,17 +342,15 @@ def analysis_view(data, view, driver):
 
 
 def context_controls(sessions, selected):
-    with st.container(key="rp_context"):
-        event, focus, options = st.columns([1.3, 1.3, 0.7])
-        with event:
-            st.selectbox(
-                "Race session",
-                list(sessions),
-                key="race_choice",
-                format_func=lambda key: (
-                    f"{sessions[key].name.replace('Grand Prix', 'GP')} · {sessions[key].year}"
-                ),
-            )
+    with st.container(key="rp_context", horizontal=True, vertical_alignment="bottom"):
+        st.selectbox(
+            "Race session",
+            list(sessions),
+            key="race_choice",
+            format_func=lambda key: (
+                f"{sessions[key].name.replace('Grand Prix', 'GP')} · {sessions[key].year}"
+            ),
+        )
         if st.session_state.get("race") != selected.id:
             st.session_state.update(
                 race=selected.id,
@@ -361,13 +359,12 @@ def context_controls(sessions, selected):
                 last_tick=monotonic(),
             )
         driver_options = {driver.code: driver.name for driver in selected.drivers}
-        with focus:
-            driver = st.selectbox(
-                "Focus driver",
-                driver_options,
-                format_func=lambda code: f"{code} · {driver_options[code]}",
-            )
-        with options, st.popover("Settings", width="stretch"):
+        driver = st.selectbox(
+            "Focus driver",
+            driver_options,
+            format_func=lambda code: f"{code} · {driver_options[code]}",
+        )
+        with st.popover("Settings"):
             speed = st.selectbox(
                 "Playback speed", (1, 4, 8, 16, 32), index=2, format_func=lambda value: f"{value}×"
             )
@@ -409,31 +406,25 @@ def seek_to_selected_time():
 def transport(limit):
     active = st.session_state.playing
     st.session_state.seek_time = st.session_state.cursor
-    with st.container(border=True, key="rp_controls"):
-        previous, toggle, slider, following = st.columns([1, 1.25, 6, 1])
-        with previous:
-            st.button("−30 s", width="stretch", on_click=seek, args=(-30, limit))
-        with toggle:
-            st.button(
-                "Pause" if active else "Play",
-                width="stretch",
-                type="primary",
-                disabled=not active and st.session_state.cursor >= limit,
-                on_click=playing,
-                args=(not active,),
-            )
-        with slider:
-            st.slider(
-                "Replay time (seconds)",
-                0,
-                limit,
-                key="seek_time",
-                label_visibility="collapsed",
-                on_change=seek_to_selected_time,
-                disabled=active,
-            )
-        with following:
-            st.button("+30 s", width="stretch", on_click=seek, args=(30, limit))
+    with st.container(border=True, key="rp_controls", horizontal=True, vertical_alignment="center"):
+        st.button("−30 s", on_click=seek, args=(-30, limit))
+        st.button(
+            "Pause" if active else "Play",
+            type="primary",
+            disabled=not active and st.session_state.cursor >= limit,
+            on_click=playing,
+            args=(not active,),
+        )
+        st.button("+30 s", on_click=seek, args=(30, limit))
+        st.slider(
+            "Replay time (seconds)",
+            0,
+            limit,
+            key="seek_time",
+            label_visibility="collapsed",
+            on_change=seek_to_selected_time,
+            disabled=active,
+        )
 
 
 def main():
