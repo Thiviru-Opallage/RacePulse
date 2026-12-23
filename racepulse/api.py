@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.responses import JSONResponse
+from pydantic import Field
 
 from racepulse.config import Settings
 from racepulse.domain import Session, Snapshot
@@ -13,6 +14,10 @@ from racepulse.service import AlertSettings, Engineering, Service
 from racepulse.storage import Postgres
 
 log = logging.getLogger(__name__)
+
+
+class EngineeringQuery(AlertSettings):
+    t: float = Field(ge=0)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -87,13 +92,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def engineering(
         session_id: str,
         driver: Annotated[str, Path(pattern=r"^[A-Z0-9]{2,4}$")],
-        t: Annotated[float, Query(ge=0, allow_inf_nan=False)],
-        config: Annotated[AlertSettings, Query()],
+        query: Annotated[EngineeringQuery, Query()],
         store: Store,
     ):
-        if t > store.session(session_id).duration:
+        if query.t > store.session(session_id).duration:
             raise HTTPException(422, "Replay time is outside the session")
-        return store.engineering(session_id, t, driver, config)
+        return store.engineering(session_id, query.t, driver, query)
 
     return app
 

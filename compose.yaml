@@ -1,6 +1,6 @@
 x-racepulse: &racepulse
   image: racepulse:local
-  build: .
+  pull_policy: never
   restart: unless-stopped
   environment: &racepulse-env
     DATABASE_URL: postgresql://racepulse:${POSTGRES_PASSWORD:-racepulse-local}@postgres:5432/racepulse
@@ -40,6 +40,7 @@ services:
       retries: 10
   api:
     <<: *racepulse
+    build: .
     ports: ["127.0.0.1:${RACEPULSE_API_PORT:-8000}:8000"]
     depends_on:
       postgres: { condition: service_healthy }
@@ -64,6 +65,7 @@ services:
     environment:
       PREFECT_HOME: /state/prefect
       PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+      PREFECT_UI_STATIC_DIRECTORY: /state/prefect/ui
       PREFECT_UI_API_URL: http://localhost:4200/api
     ports: ["127.0.0.1:4200:4200"]
     volumes: [prefect:/state/prefect]

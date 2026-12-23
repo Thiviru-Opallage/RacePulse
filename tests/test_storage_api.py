@@ -35,8 +35,14 @@ def test_api_contract_and_input_errors(tmp_path):
         view = client.get(f"{route}/snapshot", params={"t": 1800}).json()
         assert view["lap"] > 0
         assert all(row["last"]["t"] <= 1800 for row in view["standings"] if row["last"])
-        data = client.get(f"{route}/drivers/NOR/engineering", params={"t": 1800}).json()
+        response = client.get(
+            f"{route}/drivers/NOR/engineering", params={"t": 1800, "pit_loss": 25.5, "horizon": 7}
+        )
+        assert response.status_code == 200, response.text
+        data = response.json()
         assert data["prediction"]["interval"]
+        assert data["strategy"]["pit_loss"] == 25.5
+        assert data["strategy"]["horizon"] == 7
         assert all(row["t"] <= 1800 for row in data["telemetry"])
         assert client.get(f"{route}/snapshot", params={"t": 100000}).status_code == 422
         assert client.get(f"{route}/snapshot", params={"t": "nan"}).status_code == 422
