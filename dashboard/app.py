@@ -16,7 +16,9 @@ from racepulse.demo import DEMO_CLOCK
 from racepulse.domain import Session, Snapshot
 from racepulse.service import AlertSettings, Engineering, Service
 
-st.set_page_config(page_title="RacePulse · Replay Command Centre", layout="wide")
+st.set_page_config(
+    page_title="RacePulse · Replay Command Centre", layout="wide", initial_sidebar_state="collapsed"
+)
 st.html(Path(__file__).with_name("theme.css"))
 
 CHART_OPTIONS = {"displayModeBar": False, "scrollZoom": False}
@@ -339,17 +341,18 @@ def analysis_view(data, view, driver):
             st.info("Telemetry is unavailable for this driver and time window.")
 
 
-def sidebar(sessions):
-    with st.sidebar:
-        st.html(
-            '<div class="rp-brand"><i aria-hidden="true"></i><span>Race<strong>Pulse</strong></span></div>'
-            '<div class="rp-brand-caption">Race engineering</div>'
-        )
-        selected = st.selectbox(
-            "Race session",
-            sessions,
-            format_func=lambda race: f"{race.name.replace('Grand Prix', 'GP')} · {race.year}",
-        )
+def context_controls(sessions, selected):
+    with st.container(key="rp_context"):
+        event, focus, options = st.columns([1.3, 1.3, 0.7])
+        with event:
+            st.selectbox(
+                "Race session",
+                list(sessions),
+                key="race_choice",
+                format_func=lambda key: (
+                    f"{sessions[key].name.replace('Grand Prix', 'GP')} · {sessions[key].year}"
+                ),
+            )
         if st.session_state.get("race") != selected.id:
             st.session_state.update(
                 race=selected.id,
@@ -358,28 +361,23 @@ def sidebar(sessions):
                 last_tick=monotonic(),
             )
         driver_options = {driver.code: driver.name for driver in selected.drivers}
-        driver = st.selectbox(
-            "Focus driver",
-            driver_options,
-            format_func=lambda code: f"{code} · {driver_options[code]}",
-        )
-        speed = st.selectbox(
-            "Playback speed", (1, 4, 8, 16, 32), index=2, format_func=lambda value: f"{value}×"
-        )
-        st.divider()
-        with st.expander("Engineering settings"):
+        with focus:
+            driver = st.selectbox(
+                "Focus driver",
+                driver_options,
+                format_func=lambda code: f"{code} · {driver_options[code]}",
+            )
+        with options, st.popover("Settings", width="stretch"):
+            speed = st.selectbox(
+                "Playback speed", (1, 4, 8, 16, 32), index=2, format_func=lambda value: f"{value}×"
+            )
             pace_threshold = st.number_input("Pace loss alert (s)", 0.1, 30.0, 2.0, 0.1)
             tyre_threshold = st.number_input("Tyre age alert (laps)", 1, 100, 22)
             anomaly = st.toggle("Pace and telemetry outliers", value=True)
             pit_loss = st.number_input("Assumed pit loss (s)", 1.0, 90.0, 21.0, 0.5)
             horizon = st.number_input("Strategy horizon (laps)", 1, 20, 8)
             degradation = st.number_input("Degradation trigger (s/lap)", 0.0, 5.0, 0.10, 0.01)
-        st.html(
-            '<div class="rp-sidebar-foot"><span class="rp-dot"></span>Historical replay'
-            f"<small>{escape(selected.source)} archive</small></div>"
-        )
     return (
-        selected,
         driver,
         speed,
         AlertSettings(
@@ -447,13 +445,21 @@ def main():
             "The archive could not be loaded. Check the replay API or database and reload this page."
         )
         return
-    session, driver, speed, config = sidebar(sessions)
+    sessions_by_id = {item.id: item for item in sessions}
+    current_choice = st.session_state.get("race_choice")
+    if current_choice not in sessions_by_id:
+        current_choice = sessions[0].id
+        if "race_choice" in st.session_state:
+            st.session_state.race_choice = current_choice
+    session = sessions_by_id[current_choice]
     source = "Synthetic demonstration" if session.synthetic else "Historical archive"
     st.html(
+        '<div class="rp-brand"><i aria-hidden="true"></i><span>Race<strong>Pulse</strong></span></div>'
         f'<header class="rp-heading"><div><h1>{escape(session.name)}</h1>'
         f"<p>{escape(session.circuit)} <span>·</span> {session.year} season <span>·</span> Round {session.round:02d}</p></div>"
         f'<span class="rp-source">{source}</span></header>'
     )
+    driver, speed, config = context_controls(sessions_by_id, session)
     view_name = (
         st.segmented_control("Workspace", VIEWS, default="Overview", label_visibility="collapsed")
         or VIEWS[0]

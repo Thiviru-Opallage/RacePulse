@@ -14,11 +14,31 @@ new PerformanceObserver(list => {
       time: Math.round(entry.startTime),
       value: entry.value,
       input: entry.hadRecentInput,
-      sources: (entry.sources || []).map(source => source.node?.nodeName || "unknown"),
+      sources: (entry.sources || []).map(source => ({
+        node: source.node?.nodeName || "unknown",
+        component: source.node?.closest?.("[data-testid]")?.getAttribute("data-testid"),
+        previous: source.previousRect.toJSON(),
+        current: source.currentRect.toJSON(),
+      })),
     });
   }
 }).observe({type: "layout-shift", buffered: true});
 """
+
+
+def layout_score(entries):
+    score = session_total = 0
+    session_start = previous = -10_000
+    for entry in entries:
+        if entry["input"]:
+            continue
+        time = entry["time"]
+        if time - previous >= 1000 or time - session_start > 5000:
+            session_start, session_total = time, 0
+        session_total += entry["value"]
+        score = max(score, session_total)
+        previous = time
+    return round(score, 4)
 
 
 def check(width, browser, url, output, slow):
@@ -75,10 +95,20 @@ def check(width, browser, url, output, slow):
         before = page.locator(".rp-time strong").inner_text()
         previous.click()
         expect(page.locator(".rp-time strong")).not_to_have_text(before)
+        settings = page.get_by_role("button", name="Settings", exact=True)
+        settings.click()
+        expect(page.get_by_text("Playback speed", exact=True)).to_be_visible()
+        expect(page.get_by_text("Tyre age alert (laps)", exact=True)).to_be_visible()
+        settings.click()
+        page.get_by_text("NOR · Lando Norris", exact=True).click()
+        page.get_by_text("VER · Max Verstappen", exact=True).click()
+        expect(page.locator(".rp-metric").last).to_contain_text("VER next lap")
+        shifts = page.evaluate("window.racepulseShifts")
         return {
             "width": width,
+            "initial_cls": layout_score(load_shifts),
             "load_shifts": load_shifts,
-            "all_shifts": page.evaluate("window.racepulseShifts"),
+            "all_shifts": shifts,
         }
     finally:
         context.close()
