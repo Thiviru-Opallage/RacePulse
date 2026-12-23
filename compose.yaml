@@ -1,0 +1,113 @@
+x-racepulse: &racepulse
+  image: racepulse:local
+  build: .
+  restart: unless-stopped
+  environment: &racepulse-env
+    DATABASE_URL: postgresql://racepulse:${POSTGRES_PASSWORD:-racepulse-local}@postgres:5432/racepulse
+    REDIS_URL: redis://redis:6379/0
+    RACEPULSE_DATA_DIR: /state/data
+    RACEPULSE_MODEL_PATH: /state/models/model.joblib
+    PREFECT_API_URL: http://prefect:4200/api
+    PREFECT_HOME: /state/prefect
+    PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+  volumes:
+    - data:/state/data
+    - models:/state/models
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: racepulse
+      POSTGRES_USER: racepulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-racepulse-local}
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U racepulse -d racepulse"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    <<: *racepulse
+    ports: ["127.0.0.1:${RACEPULSE_API_PORT:-8000}:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  dashboard:
+    <<: *racepulse
+    command: ["python", "-m", "streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0"]
+    environment:
+      <<: *racepulse-env
+      RACEPULSE_API_URL: http://api:8000
+    ports: ["127.0.0.1:${RACEPULSE_DASHBOARD_PORT:-8501}:8501"]
+    depends_on:
+      api: { condition: service_healthy }
+  prefect:
+    <<: *racepulse
+    command: ["prefect", "server", "start", "--host", "0.0.0.0"]
+    environment:
+      PREFECT_HOME: /state/prefect
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+      PREFECT_UI_API_URL: http://localhost:4200/api
+    ports: ["127.0.0.1:4200:4200"]
+    volumes: [prefect:/state/prefect]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health')"]
+      interval: 6s
+      timeout: 4s
+      retries: 20
+  mlflow:
+    <<: *racepulse
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - sqlite:////state/mlflow/mlflow.db
+      - --artifacts-destination
+      - /state/mlflow/artifacts
+      - --allowed-hosts
+      - "localhost:*,127.0.0.1:*,mlflow:*"
+      - --workers
+      - "1"
+    environment: {}
+    ports: ["127.0.0.1:5000:5000"]
+    volumes: [mlflow:/state/mlflow]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 6s
+      timeout: 4s
+      retries: 20
+  scheduler:
+    <<: *racepulse
+    profiles: ["scheduled"]
+    command: ["racepulse", "schedule", "${RACEPULSE_SEASON:-2025}"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      prefect: { condition: service_healthy }
+
+volumes:
+  postgres:
+  data:
+  models:
+  prefect:
+  mlflow:

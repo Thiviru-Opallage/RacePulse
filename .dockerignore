@@ -1,0 +1,13 @@
+.git
+.venv
+.deps
+.env
+.pytest_cache
+.ruff_cache
+.impeccable
+__pycache__
+data
+artifacts
+mlruns
+mlartifacts
+*.egg-info
