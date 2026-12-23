@@ -4,6 +4,8 @@ import argparse
 import json
 import logging
 import os
+import sys
+from io import TextIOWrapper
 from pathlib import Path
 
 from racepulse.config import Settings
@@ -96,6 +98,8 @@ def train_models(options, settings):
     sessions.sort(key=lambda data: data.session.starts_at)
     bundle = fit(sessions, load_labels(options.labels))
     if settings.tracking_uri:
+        if isinstance(sys.stdout, TextIOWrapper):
+            sys.stdout.reconfigure(errors="backslashreplace")
         track(bundle, settings.tracking_uri, [data.session.id for data in sessions])
     path = (
         settings.model_path.with_name("demo-model.joblib") if options.demo else settings.model_path

@@ -338,5 +338,10 @@ def track(bundle: Bundle, uri: str, session_ids: list[str]) -> None:
             bundle.regressor, name="lap-delta", registered_model_name="racepulse-lap-delta"
         )
         mlflow.sklearn.log_model(
-            bundle.anomaly, name="pace-anomaly", registered_model_name="racepulse-pace-anomaly"
+            bundle.anomaly,
+            name="pace-anomaly",
+            registered_model_name="racepulse-pace-anomaly",
+            serialization_format="skops",
+            # These are the concrete types emitted by the forest trained in this run.
+            skops_trusted_types=["numpy.dtype", "sklearn.tree._tree.Tree"],
         )

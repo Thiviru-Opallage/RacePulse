@@ -1,6 +1,6 @@
 FROM python:3.12-slim-bookworm
 
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     HOME=/home/racepulse
 WORKDIR /app
 
@@ -11,8 +11,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
     && chown -R racepulse:racepulse /state
 
 COPY pyproject.toml ./
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; print('\n'.join(p['dependencies'] + p['optional-dependencies']['pipeline']))" > /tmp/racepulse-requirements.txt \
+    && python -m pip install -r /tmp/racepulse-requirements.txt \
+    && rm /tmp/racepulse-requirements.txt
 COPY racepulse ./racepulse
-RUN python -m pip install '.[pipeline]'
+RUN --mount=type=cache,target=/root/.cache/pip python -m pip install --no-deps .
 COPY dashboard ./dashboard
 COPY .streamlit ./.streamlit
 
