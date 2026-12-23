@@ -301,6 +301,12 @@ def analysis_view(data, view, driver):
         section("Sector timing", "Last completed lap")
         sector_strip(data)
         st.caption("Best sectors use recorded clean laps through this replay cursor.")
+        delta = data.prediction.delta
+        slope = data.prediction.degradation
+        if delta is not None:
+            st.write(f"Predicted delta against recent clean pace **{delta:+.3f} s**")
+        if slope is not None:
+            st.write(f"Observed same-stint trend **{slope:+.3f} s/lap**")
         if data.prediction.anomaly_score is not None:
             st.caption(
                 f"Isolation Forest score {data.prediction.anomaly_score:.3f} · "
@@ -397,6 +403,41 @@ def seek(step, limit):
     playing(False)
 
 
+def seek_to_selected_time():
+    st.session_state.cursor = st.session_state.seek_time
+    playing(False)
+
+
+def transport(limit):
+    active = st.session_state.playing
+    st.session_state.seek_time = st.session_state.cursor
+    with st.container(border=True, key="rp_controls"):
+        previous, toggle, slider, following = st.columns([1, 1.25, 6, 1])
+        with previous:
+            st.button("−30 s", width="stretch", on_click=seek, args=(-30, limit))
+        with toggle:
+            st.button(
+                "Pause" if active else "Play",
+                width="stretch",
+                type="primary",
+                disabled=not active and st.session_state.cursor >= limit,
+                on_click=playing,
+                args=(not active,),
+            )
+        with slider:
+            st.slider(
+                "Replay time (seconds)",
+                0,
+                limit,
+                key="seek_time",
+                label_visibility="collapsed",
+                on_change=seek_to_selected_time,
+                disabled=active,
+            )
+        with following:
+            st.button("+30 s", width="stretch", on_click=seek, args=(30, limit))
+
+
 def main():
     try:
         sessions = catalog()
@@ -418,6 +459,7 @@ def main():
         or VIEWS[0]
     )
     limit = max(1, ceil(session.duration))
+    transport(limit)
 
     @st.fragment(run_every=1.0 if st.session_state.playing else None)
     def live_cursor():
@@ -430,39 +472,13 @@ def main():
             if st.session_state.cursor == limit:
                 playing(False)
                 st.rerun()
-        with st.container(border=True, key="rp_controls"):
-            previous, toggle, slider, following = st.columns([1, 1.25, 6, 1])
-            with previous:
-                st.button("−30 s", width="stretch", on_click=seek, args=(-30, limit))
-            with toggle:
-                active = st.session_state.playing
-                if st.button(
-                    "Pause" if active else "Play",
-                    width="stretch",
-                    type="primary",
-                    disabled=not active and st.session_state.cursor >= limit,
-                ):
-                    playing(not active)
-                    st.rerun()
-            with slider:
-                st.slider(
-                    "Replay time (seconds)",
-                    0,
-                    limit,
-                    key="cursor",
-                    label_visibility="collapsed",
-                    on_change=playing,
-                    args=(False,),
-                )
-            with following:
-                st.button("+30 s", width="stretch", on_click=seek, args=(30, limit))
-            t = min(session.duration, st.session_state.cursor)
-            utc = session.starts_at + timedelta(seconds=t)
-            time_label = "UTC" if session.clock_aligned else "UTC (estimated)"
-            st.html(
-                f'<div class="rp-time"><strong>{clock(t)}</strong><span>Replay clock</span>'
-                f'<span class="rp-utc">{utc:%H:%M:%S} {time_label}</span></div>'
-            )
+        t = min(session.duration, st.session_state.cursor)
+        utc = session.starts_at + timedelta(seconds=t)
+        time_label = "UTC" if session.clock_aligned else "UTC (estimated)"
+        st.html(
+            f'<div class="rp-time"><strong>{clock(t)}</strong><span>Replay clock</span>'
+            f'<span class="rp-utc">{utc:%H:%M:%S} {time_label}</span></div>'
+        )
         try:
             view = client().snapshot(session.id, t)
             if view_name == "Weather & pits":
