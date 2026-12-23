@@ -42,9 +42,10 @@ def flags_at(rows, origin):
     flags = []
     state = None
     neutral = None
+    ending = False
     yellow = set()
     for t, row in sorted(parsed, key=lambda item: item[0]):
-        if t < 0:
+        if t < 0 or neutral == "Chequered":
             continue
         flag = str(row.get("flag") or "").upper()
         message = str(row.get("message") or "").upper()
@@ -52,15 +53,23 @@ def flags_at(rows, origin):
         if "SAFETY CAR" in message and row.get("category") == "SafetyCar":
             if "DEPLOYED" in message:
                 neutral = "Virtual safety car" if "VIRTUAL" in message else "Safety car"
+                ending = False
             elif "ENDING" in message or "IN THIS LAP" in message:
-                # Remain under the current yellow state until the track goes green.
-                pass
+                ending = True
         elif flag in {"YELLOW", "DOUBLE YELLOW"}:
             yellow.add(sector)
         elif flag in {"GREEN", "CLEAR"} and row.get("scope") == "Sector":
             yellow.discard(sector)
+        elif flag == "CLEAR" and row.get("scope") == "Track":
+            yellow.clear()
+            if ending and neutral in {"Safety car", "Virtual safety car"}:
+                neutral = None
+                ending = False
+            if neutral is None:
+                state = "Green"
         elif flag == "GREEN" and row.get("scope") != "Driver":
             neutral = None
+            ending = False
             if row.get("scope") == "Track":
                 yellow.clear()
             state = "Green"

@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from racepulse.demo import sample
-from racepulse.openf1 import openf1_race
+from racepulse.openf1 import flags_at, openf1_race
 from racepulse.providers import enrich_meteo, enrich_openf1, truth
 from racepulse.replay import Replay
 
@@ -156,3 +156,25 @@ def test_openf1_standalone_import_tracks_pit_exit_and_avoids_future_stint_data(m
     assert replay.snapshot(302).standings[0].last.pitted
     assert replay.snapshot(199).weather is None
     assert replay.snapshot(200).weather.track == 37
+
+
+def test_openf1_track_clear_ends_vsc_after_the_ending_message():
+    origin = datetime(2024, 3, 24, 4, tzinfo=UTC)
+    rows = [
+        {"flag": "GREEN", "scope": "Track"},
+        {"category": "SafetyCar", "message": "VIRTUAL SAFETY CAR DEPLOYED"},
+        {"flag": "CLEAR", "scope": "Track"},
+        {"category": "SafetyCar", "message": "VIRTUAL SAFETY CAR ENDING"},
+        {"flag": "CLEAR", "scope": "Sector", "sector": 15},
+        {"flag": "CLEAR", "scope": "Track"},
+        {"flag": "CHEQUERED", "scope": "Track"},
+        {"flag": "CLEAR", "scope": "Track"},
+    ]
+    for t, row in enumerate(rows):
+        row["date"] = (origin + timedelta(seconds=t)).isoformat()
+    assert [(flag.t, flag.status) for flag in flags_at(rows, origin)] == [
+        (0, "Green"),
+        (1, "Virtual safety car"),
+        (5, "Green"),
+        (6, "Chequered"),
+    ]

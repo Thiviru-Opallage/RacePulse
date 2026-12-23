@@ -65,14 +65,14 @@ docker compose exec api racepulse train --demo
 - **Tyres and strategy.** A recent clean same-stint slope estimates observed pace deterioration. Traffic, fuel burn and track evolution can influence the slope. The scenario compares accumulated trend loss with an operator-set pit-loss assumption. Available evidence, conditions, assumptions and the one-lap prediction range are shown in the dashboard. The strategy output is an aid for review.
 - **Model versions.** Set `MLFLOW_TRACKING_URI` to record the split, features, metrics and registered estimators. Training writes an atomic local inference bundle. For a real race the service uses that bundle only if its source matches and calibration ended before the race. Use locally trusted artifacts with compatible Python and package versions. [MLflow model tracking](https://mlflow.org/docs/latest/api_reference/python_api/mlflow.sklearn.html)
 
-In one OpenF1 validation run, RacePulse trained on the 2024 Bahrain GP, calibrated on the Saudi Arabian GP, and evaluated on 206 eligible laps at the Australian GP. To reproduce the source split, import all three races with `--openf1-only` and then run the training command above.
+In one OpenF1 validation run, RacePulse trained on the 2024 Bahrain GP, calibrated on the Saudi Arabian GP, and evaluated on 785 eligible laps at the Australian GP. To reproduce the source split, import all three races with `--openf1-only` and then run the training command above.
 
 | Holdout result | LightGBM | Recent pace baseline |
 | --- | ---: | ---: |
-| MAE | 0.441 s | 0.849 s |
-| RMSE | 0.551 s | 2.303 s |
+| MAE | 0.440 s | 0.686 s |
+| RMSE | 0.623 s | 1.883 s |
 
-The prediction range averaged 3.179 s wide and covered all 206 eligible holdout laps in that run. The archive had no anomaly labels for scoring.
+The prediction range averaged 2.202 s wide and covered 92.9% of the holdout laps in that run. The archive had no anomaly labels for scoring.
 
 ## Replay and API
 

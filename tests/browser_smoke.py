@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -76,6 +77,10 @@ def check(width, browser, url, output, slow):
             path=str(output / f"racepulse-{width}.png"), full_page=True, animations="disabled"
         )
         load_shifts = page.evaluate("window.racepulseShifts")
+        (output / f"layout-load-{width}.json").write_text(
+            json.dumps({"initial_cls": layout_score(load_shifts), "shifts": load_shifts}, indent=2),
+            encoding="utf-8",
+        )
         page.get_by_role("button", name="+30 s", exact=True).click()
         expect(page.locator(".rp-time strong")).to_have_text("00:30:30")
         page.get_by_role("button", name="Play", exact=True).click()
@@ -100,8 +105,8 @@ def check(width, browser, url, output, slow):
         expect(page.get_by_text("Playback speed", exact=True)).to_be_visible()
         expect(page.get_by_text("Tyre age alert (laps)", exact=True)).to_be_visible()
         settings.click()
-        page.get_by_text("NOR · Lando Norris", exact=True).click()
-        page.get_by_text("VER · Max Verstappen", exact=True).click()
+        page.locator(".st-key-rp_context").get_by_role("combobox").nth(1).click()
+        page.get_by_role("option", name=re.compile("Max Verstappen")).click()
         expect(page.locator(".rp-metric").last).to_contain_text("VER next lap")
         shifts = page.evaluate("window.racepulseShifts")
         return {

@@ -14,7 +14,7 @@
 [data-testid="stDecoration"] { display: none; }
 [data-testid="stMainBlockContainer"] {
   max-width: 1540px;
-  padding: 2.9rem clamp(1rem, 2.7vw, 2.75rem) 2.2rem;
+  padding: 3.75rem clamp(1rem, 2.7vw, 2.75rem) 2.2rem;
 }
 .st-key-rp_context label p { color: var(--rp-muted); font-size: .79rem; }
 .st-key-rp_context [data-testid="stHorizontalBlock"] { align-items: end; }
@@ -115,7 +115,7 @@ div[data-testid="stVerticalBlockBorderWrapper"] > div { min-width: 0; }
   .rp-metric strong { font-size: 1.24rem; }
 }
 @media (max-width: 640px) {
-  [data-testid="stMainBlockContainer"] { padding: 3.4rem .85rem 1.8rem; }
+  [data-testid="stMainBlockContainer"] { padding: 3.75rem .85rem 1.8rem; }
   .rp-heading { display: grid; gap: .6rem; }
   .rp-heading h1 { font-size: 2rem; }
   .rp-heading p { font-size: .79rem; }
